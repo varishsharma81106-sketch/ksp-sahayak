@@ -1,0 +1,63 @@
+KSP SAHAYAK — 3-MINUTE DEMO VIDEO SCRIPT
+==========================================
+Record this AFTER deploying to Catalyst — show the live URL in the browser
+bar, not localhost. Rough timings add up to ~2:50, leaves buffer.
+
+[0:00–0:15] HOOK (screen: dashboard home / chat view)
+"KSP's crime records span 1100+ stations, but investigators still search
+them manually. KSP Sahayak lets them just ask - in English or Kannada -
+and get grounded answers with a full audit trail, not a black box."
+
+[0:15–0:45] CONVERSATIONAL QUERY (screen: chat)
+Type: "How many chain snatching cases in Mysuru are still under
+investigation?"
+- Let the answer render.
+- Click "Why this answer?" to show the actual filter params used - say
+  out loud: "Every answer is grounded in a real database query, not the
+  model guessing - you can see exactly what it ran."
+- Switch language toggle to Kannada, ask a short follow-up question to
+  show the bilingual support live.
+
+[0:45–1:15] CASE SUMMARY / INVESTIGATOR DECISION SUPPORT (screen: chat)
+Type: "Give me a case summary and investigative leads for [pick a name
+from the Repeat Offenders tab, e.g. the top-ranked one]."
+- Let it return: FIR count, risk tier, MO signature, timeline, similar
+  cases, leads.
+- Say: "Beyond retrieval, it profiles behavior - MO consistency, risk
+  score - and surfaces investigative leads automatically, grounded in
+  actual co-accused and case-similarity data."
+
+[1:15–1:45] NETWORK GRAPH (screen: Network tab, graph view then map view)
+- Show the force-directed graph: point out gold nodes = victims (repeat
+  victimization), navy nodes = accused, edges = co-accused links.
+- Switch to the map view. Click a marker, show the popup with real
+  district/police-station names.
+- Say: "This isn't just accused-to-accused - we link accused, victims,
+  and locations, the way the challenge brief asks for."
+
+[1:45–2:10] ANALYTICS (screen: Hotspots / Risk / Organized-Crime tabs)
+- Show the predictive risk panel (say the honest number out loud: "~60%
+  accuracy against a 59% baseline - modest, and we say so plainly rather
+  than oversell it").
+- Show one organized-crime alert: a specific gang, one district, recent
+  activity spike vs. its own baseline.
+
+[2:10–2:30] HONESTY AS A FEATURE (screen: README or a text card)
+"Two things we want to be upfront about: this dataset is synthetic,
+built to mirror KSP's real record structure, not actual KSP data. And
+financial/transaction link analysis isn't built here - there's no
+transaction data available for this prototype, so we're naming that as
+future work rather than leaving it silently missing."
+
+[2:30–2:50] CLOSE (screen: deployed URL in browser bar)
+"Built on Flask and Zoho Catalyst QuickML, deployed entirely on Catalyst
+AppSail. Thank you."
+
+RECORDING TIPS:
+- Do 2 takes if the chat's first response is slow/awkward - you control
+  the takes, no live-demo risk.
+- If GLM's Kannada reply looks off, cut that beat short rather than
+  lingering on a weak answer.
+- Keep the audit/"why this answer" panel visible on screen for at least
+  2 seconds each time - it's the single strongest evidence of the
+  explainability requirement, don't rush past it.

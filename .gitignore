@@ -1,0 +1,12 @@
+# secrets - NEVER commit this
+backend/.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# catalyst
+.catalystrc
+node_modules/

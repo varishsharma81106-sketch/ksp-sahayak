@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSP Sahayak — Crime Database AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0F2942;
+    --navy-mid:#1B3A5C;
+    --bg:#0A1622;
+    --panel:#122438;
+    --panel-alt:#0D1D2E;
+    --ink:#E9F0F6;
+    --muted:#8FA3B8;
+    --gold:#C9A227;
+    --mauve:#C24F92;
+    --line:rgba(255,255,255,.09);
+    --good:#4FAE82;
+    --warn:#E2603A;
+    --critical:#E5484D;
+    --head:'Public Sans',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  h1,h2,h3,.brand .name,.nav button,.rolebadge,.card h3,#view-title{font-family:var(--head);}
+
+  /* LOGIN — "clearance terminal" */
+  #login-screen{
+    height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 18% 15%, rgba(201,162,39,.10), transparent 42%),
+      radial-gradient(circle at 82% 85%, rgba(194,79,146,.08), transparent 48%),
+      linear-gradient(180deg, #0A1622 0%, #0F2942 100%);
+  }
+  #login-screen::before{
+    content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0px, rgba(255,255,255,.025) 1px, transparent 1px, transparent 3px);
+  }
+  .login-shield{width:50px;height:56px;margin:0 auto 16px;position:relative;}
+  .login-shield svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 12px rgba(201,162,39,.3));}
+  .login-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--gold);text-align:center;text-transform:uppercase;margin-bottom:14px;opacity:.9;}
+  .login-card{
+    background:linear-gradient(180deg, rgba(18,36,56,.97), rgba(13,29,46,.99));
+    padding:42px 42px 32px;border-radius:6px;width:400px;position:relative;z-index:1;
+    border:1px solid rgba(201,162,39,.28);
+    box-shadow:0 40px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02) inset;
+  }
+  .login-card h1{font-family:var(--head);font-weight:800;font-size:27px;margin:0 0 6px;color:var(--ink);text-align:center;letter-spacing:.2px;}
+  .login-card p.login-sub{font-size:13px;color:var(--muted);margin:0 0 22px;text-align:center;line-height:1.55;}
+
+  /* operational stat strip - grounds the tool in real scope before you even log in */
+  .login-stats{display:flex;justify-content:center;gap:0;margin:0 0 26px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+  .login-stats .stat{flex:1;text-align:center;padding:0 6px;}
+  .login-stats .stat + .stat{border-left:1px solid var(--line);}
+  .login-stats .stat .n{font-family:var(--mono);font-size:17px;font-weight:600;color:var(--gold);line-height:1.2;}
+  .login-stats .stat .l{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:#5F7488;margin-top:3px;line-height:1.3;}
+
+  .login-field-label{font-family:var(--mono);font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#7E93A8;margin-bottom:6px;display:block;}
+  .login-card input{width:100%;padding:12px 13px;margin-bottom:16px;border:1px solid var(--line);border-radius:5px;font-size:14px;background:var(--bg);color:var(--ink);font-family:var(--mono);transition:border-color .15s,box-shadow .15s;}
+  .login-card input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.15);}
+  .login-card input::placeholder{color:#4A5F73;font-family:-apple-system,sans-serif;}
+  .login-card button{width:100%;padding:13px;background:linear-gradient(180deg,#DAB53A,var(--gold));color:var(--navy-deep);border:none;border-radius:5px;font-size:13.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;font-family:var(--head);transition:filter .12s,transform .12s;box-shadow:0 8px 20px rgba(201,162,39,.2);}
+  .login-card button:hover{filter:brightness(1.08);transform:translateY(-1px);}
+  .login-card button:active{transform:translateY(0);}
+  .login-error{color:var(--warn);font-size:12.5px;margin:-6px 0 14px;min-height:14px;text-align:center;font-weight:600;}
+
+  .login-demo{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);}
+  .login-demo-label{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:#5F7488;text-align:center;margin-bottom:10px;}
+  .login-demo-row{display:flex;gap:8px;}
+  .login-demo-chip{flex:1;background:var(--panel-alt);border:1px solid var(--line);border-radius:5px;padding:8px 10px;text-align:center;}
+  .login-demo-chip .role{font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;color:var(--gold);margin-bottom:3px;}
+  .login-demo-chip .creds{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.5;}
+
+  #app{display:none;height:100vh;}
+  .shell{display:flex;height:100vh;}
+  .sidebar{width:220px;background:var(--navy-deep);color:#fff;display:flex;flex-direction:column;flex-shrink:0;}
+  .sidebar .brand{padding:22px 20px 14px;border-bottom:1px solid rgba(255,255,255,.1);}
+  .sidebar .brand .name{font-size:17px;font-weight:700;letter-spacing:.2px;}
+  .sidebar .brand .sub{font-size:11px;color:#9FB3C8;margin-top:2px;}
+  .nav{padding:14px 10px;}
+  .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;color:#CBD9E6;padding:11px 12px;border-radius:7px;font-size:13.5px;cursor:pointer;margin-bottom:2px;}
+  .nav button:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav button.active{background:var(--navy-mid);color:#fff;font-weight:600;}
+
+  .history-mini{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 10px 10px;border-top:1px solid rgba(255,255,255,.08);margin-top:4px;}
+  .history-mini-title{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:#7E93A8;padding:8px 10px 6px;}
+  .history-mini-list{overflow-y:auto;flex:1;}
+  .history-mini-item{padding:7px 10px;border-radius:6px;font-size:12px;color:#CBD9E6;cursor:pointer;line-height:1.35;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .history-mini-item:hover{background:rgba(255,255,255,.07);color:#fff;}
+  .history-mini-empty{font-size:11.5px;color:#5F7488;padding:8px 10px;}
+
+  .sidebar .roleblock{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1);flex-shrink:0;}
+  .rolebadge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.4px;color:var(--navy-deep);background:var(--gold);padding:2px 8px;border-radius:20px;text-transform:uppercase;}
+  .sidebar .user{font-size:12.5px;color:#CBD9E6;margin-top:8px;}
+  .sidebar .logout{font-size:11.5px;color:#9FB3C8;background:none;border:none;cursor:pointer;padding:0;margin-top:10px;text-decoration:underline;}
+
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg);}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);}
+  .topbar h2{font-size:16px;margin:0;color:var(--ink);}
+  .toolbtn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--ink);}
+  .toolbtn:hover{background:var(--panel-alt);}
+  .toolbtn.active{background:var(--gold);color:var(--navy-deep);border-color:var(--gold);}
+  .lang-toggle{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  .lang-toggle button{border:none;background:var(--panel);padding:7px 12px;font-size:12px;cursor:pointer;color:var(--muted);}
+  .lang-toggle button.active{background:var(--navy-mid);color:#fff;}
+
+  .view{flex:1;overflow:auto;padding:20px 24px;}
+  .view.hidden{display:none;}
+
+  /* SHARED STAT STRIP */
+  .stat-strip{max-width:1100px;margin:0 auto 18px;display:flex;gap:12px;flex-wrap:wrap;}
+  .stat-strip.narrow{max-width:760px;}
+  .stat-pill{flex:1;min-width:130px;background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:6px;padding:11px 14px;}
+  .stat-pill .n{font-family:var(--mono);font-size:21px;font-weight:600;color:var(--gold);line-height:1.25;}
+  .stat-pill .n.small{font-size:14px;}
+  .stat-pill .l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:3px;}
+
+  /* CHAT */
+  #chat-messages{max-width:760px;margin:0 auto 16px;display:flex;flex-direction:column;gap:14px;}
+  .msg-row{display:flex;gap:9px;max-width:84%;align-items:flex-start;}
+  .msg-row.user{align-self:flex-end;flex-direction:row-reverse;}
+  .msg-row.bot{align-self:flex-start;}
+  .msg-avatar{flex-shrink:0;width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--mono);font-weight:700;margin-top:2px;}
+  .msg-row.bot .msg-avatar{background:rgba(201,162,39,.14);color:var(--gold);border:1px solid rgba(201,162,39,.3);}
+  .msg-row.user .msg-avatar{background:var(--navy-mid);color:#CBD9E6;border:1px solid var(--line);}
+  .msg{padding:11px 14px;border-radius:10px;font-size:13.5px;line-height:1.55;}
+  .msg-row.user .msg{background:var(--navy-mid);color:#fff;border-bottom-right-radius:2px;}
+  .msg-row.bot .msg{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:2px;color:var(--ink);}
+  .msg p{margin:0 0 8px;}
+  .msg p:last-child{margin-bottom:0;}
+  .msg ul,.msg ol{margin:4px 0 8px;padding-left:20px;}
+  .msg li{margin-bottom:3px;}
+  .msg strong{color:var(--gold);}
+  .msg code{background:var(--panel-alt);padding:1px 5px;border-radius:4px;font-size:12px;font-family:var(--mono);color:var(--ink);}
+  .msg h1,.msg h2,.msg h3{font-size:13.5px;margin:8px 0 4px;color:var(--gold);font-family:var(--head);}
+  .msg .explain{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted);cursor:pointer;}
+  .msg .explain-body{display:none;margin-top:6px;font-family:var(--mono);font-size:10.5px;background:var(--panel-alt);padding:8px;border-radius:6px;white-space:pre-wrap;color:var(--muted);}
+  .narrate-btn{margin-top:10px;padding:8px 14px;border-radius:6px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer;font-size:12px;letter-spacing:.3px;transition:background .12s,color .12s;}
+  .narrate-btn:hover{background:var(--gold);color:var(--navy-deep);}
+  .narrate-btn:disabled{opacity:.6;cursor:default;}
+  .composer{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;}
+  .composer input{flex:1;padding:9px 10px;border:none;font-size:13.5px;background:transparent;color:var(--ink);}
+  .composer input:focus{outline:none;}
+  .composer input::placeholder{color:var(--muted);}
+  .composer button{border:none;border-radius:7px;padding:10px 16px;font-size:13px;cursor:pointer;font-weight:700;font-family:var(--head);}
+  #send-btn{background:var(--gold);color:var(--navy-deep);}
+  #mic-btn{background:var(--panel-alt);border:1px solid var(--line);color:var(--ink);padding:10px 13px;}
+  #mic-btn.recording{background:var(--warn);color:#fff;}
+  .suggestions{max-width:760px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px;}
+  .suggestions button{font-size:11.5px;padding:7px 12px;border:1px solid var(--line);background:var(--panel);border-radius:20px;cursor:pointer;color:var(--muted);transition:border-color .12s,color .12s;}
+  .suggestions button:hover{border-color:var(--gold);color:var(--gold);}
+
+  /* NETWORK */
+  .map-panel{max-width:1100px;margin:0 auto;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.25);}
+  .map-panel-head{background:var(--panel);padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .map-panel-head .t{font-family:var(--head);font-size:13px;font-weight:700;color:var(--ink);}
+  .map-panel-head .t small{display:block;font-family:-apple-system,sans-serif;font-weight:400;font-size:11px;color:var(--muted);margin-top:1px;}
+  .map-panel-head .live-dot{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--good);letter-spacing:.5px;text-transform:uppercase;}
+  .map-panel-head .live-dot::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(79,174,130,.2);}
+  #network-map{width:100%;height:60vh;background:var(--navy-deep);overflow:hidden;}
+  .map-legend{background:var(--panel-alt);border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:11.5px;color:var(--muted);}
+  .map-legend .grp{display:flex;align-items:center;gap:8px;}
+  .map-legend .grp .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#5F7488;margin-right:2px;}
+  .map-legend .swatch{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.25);}
+  .map-legend .line-swatch{display:inline-block;width:18px;height:0;border-top:2px dashed #C9A227;}
+  .district-label{white-space:nowrap;}
+  .district-label div{
+    background:rgba(15,41,66,0.9);color:#F5F7FA;font-size:11px;font-weight:600;
+    padding:2px 7px;border-radius:4px;border:1px solid rgba(201,162,39,0.5);
+    transform:translate(-50%,-22px);white-space:nowrap;pointer-events:none;
+  }
+  .district-label .n{color:#C9A227;font-weight:500;}
+  .leaflet-popup-content-wrapper{background:var(--navy-deep);color:#F5F7FA;}
+  .leaflet-popup-tip{background:var(--navy-deep);}
+
+  /* HOTSPOTS */
+  .grid-2{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 20px;}
+  .card h3{margin:0 0 10px;font-size:13.5px;color:var(--ink);text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+  .card h3 .hint{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);}
+  .card-intro{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.55;max-width:760px;}
+  .warn-card{background:rgba(226,96,58,.12);border:1px solid rgba(226,96,58,.35);color:var(--warn);padding:10px 12px;border-radius:7px;font-size:12.5px;margin-bottom:8px;cursor:pointer;transition:background .12s;}
+  .warn-card:hover{background:rgba(226,96,58,.2);}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px;cursor:pointer;border-radius:5px;padding:2px 4px;margin-left:-4px;transition:background .12s;}
+  .bar-row:hover{background:rgba(255,255,255,.05);}
+  .bar-row.active .label{color:var(--gold);font-weight:600;}
+  .bar-row .label{width:150px;flex-shrink:0;color:var(--muted);}
+  .bar-row .bar-track{flex:1;background:var(--panel-alt);border-radius:4px;height:14px;overflow:hidden;}
+  .bar-row .bar-fill{height:100%;background:var(--gold);}
+  .bar-row .val{width:32px;text-align:right;font-weight:600;color:var(--ink);}
+  .crime-bar-detail{margin-top:8px;padding:10px 12px;background:var(--panel-alt);border:1px solid var(--line);border-radius:7px;font-size:12px;color:var(--muted);}
+  .crime-bar-detail strong{color:var(--ink);}
+  .ml-row{cursor:pointer;border-radius:5px;transition:background .12s;}
+  .ml-row:hover{background:rgba(255,255,255,.05);}
+  table.heat{width:100%;border-collapse:collapse;font-size:11px;}
+  table.heat th,table.heat td{padding:5px 6px;text-align:center;border:1px solid var(--line);}
+  table.heat th{color:var(--muted);font-weight:600;}
+  table.heat td.district{text-align:left;color:var(--ink);font-weight:600;}
+
+  /* PATTERNS & ALERTS — readability pass */
+  .alert-card{padding:14px 16px !important;}
+  .alert-card .meta{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.65;}
+
+  .season-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;}
+  .season-card{display:flex;gap:10px;align-items:flex-start;background:var(--panel-alt);border:1px solid var(--line);border-radius:7px;padding:11px 13px;cursor:pointer;transition:border-color .12s,background .12s;}
+  .season-card:hover{border-color:rgba(201,162,39,.4);}
+  .season-card.focused{border-color:var(--gold);background:rgba(201,162,39,.1);}
+  .season-card .swatch{width:11px;height:11px;border-radius:50%;flex-shrink:0;margin-top:4px;box-shadow:0 0 0 2px rgba(255,255,255,.08);}
+  .season-card .body{min-width:0;flex:1;}
+  .season-card .crime-name{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+  .season-card .stat-line{font-size:12px;color:var(--muted);line-height:1.5;}
+  .season-card .stat-line b{color:var(--ink);font-weight:600;}
+  .season-card .ratio-badge{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .season-legend-hint{font-size:11.5px;color:#7E93A8;margin:10px 0 4px;}
+
+  /* MO patterns */
+  .mo-row{padding:11px 4px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5;}
+  .mo-row:last-child{border-bottom:none;}
+  .mo-row .mo-head{color:var(--ink);}
+  .mo-row .mo-head b{font-weight:700;}
+  .mo-row .mo-districts{font-size:12px;color:var(--muted);margin-top:3px;}
+
+  /* AUDIT */
+  table.audit{width:100%;border-collapse:collapse;font-size:12px;}
+  table.audit th, table.audit td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;color:var(--ink);}
+  table.audit th{color:var(--muted);font-size:11px;text-transform:uppercase;}
+
+  /* REPEAT OFFENDERS - "case ticker" grid, stock-watchlist inspired */
+  .ticker-toolbar{max-width:1100px;margin:0 auto 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .ticker-toolbar select{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:8px 10px;border-radius:6px;font-size:12px;font-family:var(--head);}
+  .ticker-search{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:6px;font-size:12.5px;min-width:220px;flex:1;max-width:320px;}
+  .ticker-search::placeholder{color:var(--muted);}
+  .ticker-search:focus{outline:none;border-color:var(--gold);}
+  .tier-filter{display:flex;gap:6px;}
+  .tier-chip{font-family:var(--mono);font-size:11px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;letter-spacing:.3px;}
+  .tier-chip:hover{border-color:rgba(201,162,39,.4);color:var(--ink);}
+  .tier-chip.active{background:var(--gold);color:var(--navy-deep);border-color:var(--gold);font-weight:700;}
+  .ticker-count{max-width:1100px;margin:0 auto 12px;font-size:11.5px;color:var(--muted);}
+  .ticker-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
+  .ticker-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;cursor:pointer;transition:border-color .12s,transform .12s;}
+  .ticker-card:hover{border-color:rgba(201,162,39,.4);transform:translateY(-1px);}
+  .ticker-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;}
+  .ticker-name{font-family:var(--head);font-weight:700;font-size:14.5px;color:var(--ink);line-height:1.3;}
+  .ticker-name .fir{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);display:block;margin-top:3px;}
+  .ticker-score{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1;text-align:right;flex-shrink:0;}
+  .ticker-tier{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;text-transform:uppercase;text-align:right;margin-top:4px;font-weight:700;}
+  .ticker-mo{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-bottom:9px;flex-wrap:wrap;}
+  .ticker-mo .mo-tag{font-family:var(--mono);font-size:11px;color:var(--gold);background:rgba(201,162,39,.1);padding:2px 7px;border-radius:3px;}
+  .ticker-vol-track{height:8px;border-radius:3px;background:var(--panel-alt);overflow:hidden;display:flex;margin-bottom:10px;}
+  .ticker-vol-track span{height:100%;}
+  .ticker-tags{display:flex;flex-wrap:wrap;gap:5px;}
+  .ticker-tags .tag{font-size:10px;padding:3px 7px;border-radius:4px;background:var(--panel-alt);color:var(--muted);border:1px solid var(--line);}
+  .ticker-tags .tag.district{color:#8FB3D9;}
+  .ticker-empty{grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-size:13px;}
+
+  .status-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:10.5px;color:var(--muted);}
+  .status-legend .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle;}
+  .mo-tag{font-family:ui-monospace,monospace;font-size:11px;color:var(--gold);}
+
+  /* SOCIO-ECONOMIC - chart containers */
+  .chart-wrap{position:relative;height:340px;}
+  .filter-input{width:100%;padding:8px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;background:var(--panel-alt);color:var(--ink);}
+  .filter-input::placeholder{color:var(--muted);}
+
+  /* DISTRICT DRILLDOWN MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(5,12,20,.65);display:flex;align-items:center;justify-content:center;z-index:50;}
+  .modal-overlay.hidden{display:none;}
+  .modal-box{background:var(--panel);border-radius:10px;padding:22px 24px;max-width:520px;width:90%;max-height:80vh;overflow:auto;position:relative;color:var(--ink);border:1px solid var(--line);}
+  .modal-box h3{margin:0 0 14px;color:var(--gold);}
+  .modal-close{position:absolute;top:14px;right:16px;background:none;border:none;font-size:15px;cursor:pointer;color:var(--muted);}
+  .drill-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line);}
+  .drill-section-label{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:14px 0 6px;}
+  .drill-section-label:first-child{margin-top:0;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-shield">
+      <svg viewBox="0 0 46 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M23 1 L44 8 V24 C44 37 35 46 23 51 C11 46 2 37 2 24 V8 Z" stroke="#C9A227" stroke-width="1.6" fill="rgba(201,162,39,.06)"/>
+        <path d="M23 10 L23 42" stroke="#C9A227" stroke-width="1" opacity=".5"/>
+        <circle cx="23" cy="22" r="6" stroke="#C9A227" stroke-width="1.4" fill="none"/>
+        <path d="M23 28 L23 36" stroke="#C9A227" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div class="login-eyebrow">Restricted access · Authorized personnel</div>
+    <h1>KSP Sahayak</h1>
+    <p class="login-sub">Conversational AI for the Crime Records Database — Prototype</p>
+
+    <div class="login-stats">
+      <div class="stat"><div class="n">10</div><div class="l">Districts</div></div>
+      <div class="stat"><div class="n">5,100+</div><div class="l">FIR records</div></div>
+      <div class="stat"><div class="n">EN / ಕ</div><div class="l">Bilingual</div></div>
+    </div>
+
+    <div class="login-error" id="login-error"></div>
+    <label class="login-field-label" for="login-username">Username</label>
+    <input id="login-username" placeholder="e.g. investigator" autocomplete="off">
+    <label class="login-field-label" for="login-password">Password</label>
+    <input id="login-password" placeholder="••••••••" type="password">
+    <button onclick="doLogin()">Sign in</button>
+
+    <div class="login-demo">
+      <div class="login-demo-label">Demo credentials</div>
+      <div class="login-demo-row">
+        <div class="login-demo-chip">
+          <div class="role">Investigator</div>
+          <div class="creds">investigator<br>investigator123</div>
+        </div>
+        <div class="login-demo-chip">
+          <div class="role">Admin</div>
+          <div class="creds">admin<br>admin123</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="shell">
+    <div class="sidebar">
+      <div class="brand">
+        <div class="name">KSP Sahayak</div>
+        <div class="sub">Datathon 2026 · Challenge 1 Prototype</div>
+      </div>
+      <div class="nav">
+        <button class="active" data-view="chat" onclick="showView('chat')">💬 Chat</button>
+        <button data-view="network" onclick="showView('network')">🕸️ Criminal Network</button>
+        <button data-view="hotspots" onclick="showView('hotspots')">📈 Trends &amp; Hotspots</button>
+        <button data-view="patterns" onclick="showView('patterns')">🚨 Patterns &amp; Alerts</button>
+        <button data-view="offenders" onclick="showView('offenders')">🔁 Repeat Offenders</button>
+        <button data-view="socio" onclick="showView('socio')">📊 Socio-Economic</button>
+        <button data-view="audit" id="audit-nav-btn" onclick="showView('audit')" style="display:none">🛡️ Audit Log</button>
+      </div>
+
+      <div class="history-mini">
+        <div class="history-mini-title">Your recent questions</div>
+        <div class="history-mini-list" id="history-mini-list">
+          <div class="history-mini-empty">No questions yet.</div>
+        </div>
+      </div>
+
+      <div class="roleblock">
+        <span class="rolebadge" id="role-badge">ROLE</span>
+        <div class="user" id="user-label"></div>
+        <button class="logout" onclick="doLogout()">Sign out</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <h2 id="view-title">Chat</h2>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div class="lang-toggle" id="lang-toggle-wrap">
+            <button class="active" data-lang="English" onclick="setLang('English')">EN</button>
+            <button data-lang="Kannada" onclick="setLang('Kannada')">ಕನ್ನಡ</button>
+          </div>
+          <button class="toolbtn" id="export-btn" onclick="exportPdf()">Export conversation (PDF)</button>
+        </div>
+      </div>
+
+      <!-- CHAT VIEW -->
+      <div class="view" id="view-chat">
+        <div class="stat-strip narrow" id="chat-stat-strip"></div>
+        <div class="suggestions">
+          <button onclick="askSuggested(this)">Show all chain snatching cases in Mysuru</button>
+          <button onclick="askSuggested(this)">Which districts had rising crime last month?</button>
+          <button onclick="askSuggested(this)">List unresolved cybercrime cases</button>
+        </div>
+        <div id="chat-messages"></div>
+        <div class="composer">
+          <button id="mic-btn" onclick="toggleMic()" title="Voice input">🎤</button>
+          <input id="chat-input" placeholder="Ask about crime records… e.g. 'accused with pending burglary cases in Belagavi'" onkeydown="if(event.key==='Enter')sendMessage()">
+          <button id="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+
+      <!-- NETWORK VIEW -->
+      <div class="view hidden" id="view-network">
+        <div class="stat-strip" id="network-stat-strip"></div>
+        <div class="map-panel">
+          <div class="map-panel-head">
+            <div class="t">Karnataka co-accused &amp; repeat-victim network<small>Marker size reflects FIR count · lines link co-accused in the same group</small></div>
+            <span class="live-dot">Live data</span>
+          </div>
+          <div id="network-map"></div>
+          <div class="map-legend" id="network-map-legend"></div>
+        </div>
+      </div>
+
+      <!-- HOTSPOTS VIEW -->
+      <div class="view hidden" id="view-hotspots">
+        <div class="stat-strip" id="hotspots-stat-strip"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Early warnings <span class="hint">— click a district to drill down</span></h3>
+            <div id="warnings-list"></div>
+          </div>
+          <div class="card">
+            <h3>Cases by crime type <span class="hint">— click a bar for top districts</span></h3>
+            <div id="crime-bars"></div>
+            <div id="crime-bar-detail"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <h3>AI-predicted risk forecast (trained ML model, not a rule) <span class="hint">— click a row to drill down</span></h3>
+          <div id="ml-predictions"></div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;">District × month case volume</h3>
+            <button class="toolbtn" id="heat-sort-btn" onclick="toggleHeatSort()">Sort: A–Z</button>
+          </div>
+          <div style="overflow:auto;"><table class="heat" id="heat-table"></table></div>
+        </div>
+      </div>
+
+      <!-- PATTERNS & ALERTS VIEW -->
+      <div class="view hidden" id="view-patterns">
+        <div class="stat-strip" id="patterns-stat-strip"></div>
+        <div class="card">
+          <h3>Organized-crime activity alerts</h3>
+          <p class="card-intro">Co-accused groups whose last 3 months of activity are sharply up vs. their own historical baseline — not a fixed threshold, each group is measured against itself.</p>
+          <div id="crime-alerts-list"></div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <h3>Seasonal trend patterns</h3>
+          <p class="card-intro">Crime types whose calendar-month distribution shows a real peak-to-trough swing (pooled across all years in the dataset).</p>
+          <div class="season-grid" id="seasonal-chips"></div>
+          <div class="season-legend-hint">Click a card (or its line in the legend) to isolate it on the chart — click again to show all.</div>
+          <div class="chart-wrap" style="margin-top:10px;height:400px;"><canvas id="seasonal-chart"></canvas></div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <h3>Recurring modus-operandi (IPC-section) patterns <span class="hint">— click a district to drill down</span></h3>
+          <p class="card-intro">Most common IPC-section combinations per crime type, and where they cluster geographically.</p>
+          <input class="filter-input" id="mo-filter" placeholder="Filter by crime type or IPC section…" oninput="renderMoPatterns()">
+          <div id="mo-patterns-list"></div>
+        </div>
+      </div>
+
+      <!-- REPEAT OFFENDERS VIEW -->
+      <div class="view hidden" id="view-offenders">
+        <div class="stat-strip" id="offenders-stat-strip"></div>
+        <div class="ticker-toolbar">
+          <input class="ticker-search" id="offenders-search" placeholder="Search by accused name…" oninput="renderOffendersGrid()">
+          <select id="offenders-sort" onchange="renderOffendersGrid()">
+            <option value="risk">Sort by risk score</option>
+            <option value="fir">Sort by FIR count</option>
+            <option value="name">Sort by name (A–Z)</option>
+          </select>
+          <div class="tier-filter" id="tier-filter">
+            <button class="tier-chip active" data-tier="all" onclick="setTierFilter('all')">All</button>
+            <button class="tier-chip" data-tier="Critical" onclick="setTierFilter('Critical')">Critical</button>
+            <button class="tier-chip" data-tier="High" onclick="setTierFilter('High')">High</button>
+            <button class="tier-chip" data-tier="Moderate" onclick="setTierFilter('Moderate')">Moderate</button>
+            <button class="tier-chip" data-tier="Low" onclick="setTierFilter('Low')">Low</button>
+          </div>
+        </div>
+        <div class="ticker-count" id="offenders-count"></div>
+        <div class="ticker-grid" id="offenders-grid"></div>
+        <div class="status-legend" id="offenders-legend" style="max-width:1100px;margin:16px auto 0;"></div>
+      </div>
+
+      <!-- SOCIO-ECONOMIC VIEW -->
+      <div class="view hidden" id="view-socio">
+        <div class="card" style="margin-bottom:18px;">
+          <p style="font-size:12px;color:var(--muted);margin:0;">Note: this prototype dataset only carries <code>victim_age_group</code> and <code>area_type</code> (Urban / Rural) — not real socio-economic indicators like income or literacy. Treat this as a directional correlation demo on the fields available, not a validated socio-economic model.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Crime type × area type</h3>
+            <div class="chart-wrap"><canvas id="socio-area-chart"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Crime type × victim age group</h3>
+            <div class="chart-wrap"><canvas id="socio-age-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="stat-strip" id="socio-insights" style="margin-top:18px;max-width:none;"></div>
+        <div class="grid-2" style="margin-top:18px;">
+          <div class="card">
+            <h3>Overall split — area type</h3>
+            <div class="chart-wrap" style="height:280px;"><canvas id="socio-area-pie"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Overall split — victim age group</h3>
+            <div class="chart-wrap" style="height:280px;"><canvas id="socio-age-pie"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIT VIEW -->
+      <div class="view hidden" id="view-audit">
+        <div class="card">
+          <h3>Query audit trail</h3>
+          <table class="audit" id="audit-table">
+            <thead><tr><th>Time (UTC)</th><th>User</th><th>Question</th><th>Filters used</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="district-modal">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeDistrictModal()">✕</button>
+      <h3 id="district-modal-title">District</h3>
+      <div id="district-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="status-tooltip" class="status-tooltip hidden"></div>
+</div>
+
+<script>
+let currentRole = null;
+let currentLang = "English";
+let chatHistory = [];
+let networkMapInstance = null;
+let networkMapLoaded = false;
+let dataBackedAnswers = 0;
+
+// ---------- AUTH ----------
+async function doLogin(){
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = "";
+  try{
+    const res = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username,password})});
+    const data = await res.json();
+    if(!data.ok){ errEl.textContent = data.error || "Login failed"; return; }
+    currentRole = data.role;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('role-badge').textContent = currentRole;
+    document.getElementById('user-label').textContent = username;
+    if(currentRole === 'Admin'){ document.getElementById('audit-nav-btn').style.display = 'flex'; }
+    loadHotspots(); loadChatHistory(); updateChatStats();
+  }catch(e){ errEl.textContent = "Could not reach server."; }
+}
+function doLogout(){ location.reload(); }
+
+// ---------- NAV ----------
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+  document.getElementById('view-'+name).classList.remove('hidden');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.nav button[data-view="${name}"]`).classList.add('active');
+  const titles = {chat:"Chat", network:"Criminal Network", hotspots:"Trends & Hotspots", patterns:"Patterns & Alerts", offenders:"Repeat Offenders", socio:"Socio-Economic Correlation", audit:"Audit Log"};
+  document.getElementById('view-title').textContent = titles[name];
+  document.getElementById('lang-toggle-wrap').style.display = name==='chat' ? 'flex' : 'none';
+  document.getElementById('export-btn').style.display = name==='chat' ? 'inline-block' : 'none';
+  if(name === 'chat') updateChatStats();
+  if(name === 'audit') loadAudit();
+  if(name === 'offenders') loadOffenders();
+  if(name === 'socio') loadSocio();
+  if(name === 'patterns') loadPatterns();
+  if(name === 'network'){
+    if(!networkMapLoaded){ networkMapLoaded = true; loadNetworkMap(); }
+    else setTimeout(()=>{ if(networkMapInstance) networkMapInstance.invalidateSize(); }, 50);
+  }
+}
+function setLang(lang){
+  currentLang = lang;
+  document.querySelectorAll('.lang-toggle button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+}
+
+// ---------- CHAT ----------
+function appendMessage(role, text, audit){
+  const wrap = document.getElementById('chat-messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + (role==='user'?'user':'bot');
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.textContent = role==='user' ? 'IN' : 'AI';
+  const div = document.createElement('div');
+  div.className = 'msg';
+  const rendered = role==='user' ? escapeHtml(text) : marked.parse(text);
+  div.innerHTML = `<div>${rendered}</div>`;
+  if(audit){
+    const ex = document.createElement('div');
+    ex.className = 'explain';
+    ex.textContent = '⚙ Why this answer? (explainability / audit trail)';
+    const body = document.createElement('div');
+    body.className = 'explain-body';
+    body.textContent = JSON.stringify(audit.tool_calls, null, 2) || 'No database query was needed for this answer.';
+    ex.onclick = ()=>{ body.style.display = body.style.display==='block' ? 'none':'block'; };
+    div.appendChild(ex); div.appendChild(body);
+
+    const call = audit.tool_calls && audit.tool_calls[0];
+    if(call && call.action === 'case_summary' && call.params && call.params.accused_name){
+      const narrateBtn = document.createElement('button');
+      narrateBtn.className = 'narrate-btn';
+      narrateBtn.textContent = '🎬 Narrate this case';
+      narrateBtn.onclick = async ()=>{
+        narrateBtn.disabled = true;
+        narrateBtn.textContent = 'Narrating…';
+        try{
+          const res = await fetch(`/api/narrate-case/${encodeURIComponent(call.params.accused_name)}?language=${encodeURIComponent(currentLang)}`);
+          const data = await res.json();
+          if(data.narration){
+            appendMessage('bot', `**🎬 True Crime Narration — ${call.params.accused_name}**\n\n*${data.narration}*`);
+          } else {
+            appendMessage('bot', data.error || 'Could not generate narration.');
+          }
+        }catch(e){
+          appendMessage('bot', 'Error reaching the narration service.');
+        }finally{
+          narrateBtn.disabled = false;
+          narrateBtn.textContent = '🎬 Narrate this case';
+        }
+      };
+      div.appendChild(narrateBtn);
+    }
+  }
+  row.appendChild(avatar); row.appendChild(div);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+  return div;
+}
+function escapeHtml(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function askSuggested(btn){
+  document.getElementById('chat-input').value = btn.textContent;
+  sendMessage();
+}
+
+async function sendMessage(){
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+  const text = input.value.trim();
+  if(!text) return;
+  if(sendBtn.disabled) return;
+
+  input.value = '';
+  input.disabled = true;
+  sendBtn.disabled = true;
+  sendBtn.textContent = '…';
+
+  appendMessage('user', text);
+  chatHistory.push({role:'user', content:text});
+  addHistoryMiniItem(text, chatHistory.length - 1);
+  updateChatStats();
+
+  const placeholder = appendMessage('bot', '…');
+  try{
+    const res = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({message:text, language:currentLang, history: chatHistory.slice(0,-1)})
+    });
+    const data = await res.json();
+    const real = appendMessage('bot', data.answer || '(no response)', data.audit);
+    placeholder.replaceWith(real);
+    chatHistory.push({role:'assistant', content: data.answer || ''});
+    if(data.audit && Array.isArray(data.audit.tool_calls) && data.audit.tool_calls.length) dataBackedAnswers++;
+    updateChatStats();
+  }catch(e){
+    const errMsg = appendMessage('bot', 'Error reaching the AI backend. Check the Catalyst QuickML env vars are set on the server.');
+    placeholder.replaceWith(errMsg);
+  }finally{
+    input.disabled = false;
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'Send';
+    input.focus();
+  }
+}
+
+// ---------- CHAT SESSION STATS ----------
+const CHAT_TOPIC_TERMS = [
+  'Theft','Vehicle Theft','Cybercrime','Online Fraud','Assault','Burglary',
+  'Chain Snatching','Domestic Violence','Robbery','Narcotics','Chit Fund Fraud',
+  'Extortion','Kidnapping','Bengaluru','Belagavi','Dakshina Kannada','Ballari',
+  'Hubballi','Dharwad','Kalaburagi','Mysuru','Davangere','Shivamogga',
+];
+function updateChatStats(){
+  const el = document.getElementById('chat-stat-strip');
+  if(!el) return;
+  const questions = chatHistory.filter(m=>m.role==='user');
+  const found = new Set();
+  questions.forEach(q=>{
+    const lc = q.content.toLowerCase();
+    CHAT_TOPIC_TERMS.forEach(t=>{ if(lc.includes(t.toLowerCase())) found.add(t); });
+  });
+  const topicsText = found.size ? [...found].slice(0,3).join(', ') : '—';
+  el.innerHTML = [
+    {n: questions.length, l: 'Questions this session'},
+    {n: topicsText, l: 'Topics you\u2019ve touched on', small: true},
+    {n: dataBackedAnswers, l: 'Answers backed by a DB query'},
+  ].map(s => `<div class="stat-pill"><div class="n${s.small?' small':''}">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+}
+
+// ---------- CHAT HISTORY ----------
+function addHistoryMiniItem(question, chatIndex){
+  const list = document.getElementById('history-mini-list');
+  const empty = list.querySelector('.history-mini-empty');
+  if(empty) empty.remove();
+  const item = document.createElement('div');
+  item.className = 'history-mini-item';
+  item.textContent = question;
+  item.title = question;
+  item.onclick = ()=>{
+    showView('chat');
+    const msgs = document.querySelectorAll('#chat-messages .msg-row.user');
+    const target = msgs[Math.floor(chatIndex/2)];
+    if(target) target.scrollIntoView({behavior:'smooth', block:'center'});
+  };
+  list.prepend(item);
+}
+
+async function loadChatHistory(){
+  try{
+    const res = await fetch('/api/chat-history');
+    const rows = await res.json();
+    rows.forEach((r)=>{
+      appendMessage('user', r.question);
+      chatHistory.push({role:'user', content:r.question});
+      addHistoryMiniItem(r.question, chatHistory.length - 1);
+      appendMessage('bot', r.answer, {tool_calls: r.tool_calls});
+      chatHistory.push({role:'assistant', content:r.answer});
+      if(Array.isArray(r.tool_calls) && r.tool_calls.length) dataBackedAnswers++;
+    });
+    updateChatStats();
+  }catch(e){ }
+}
+
+// ---------- VOICE ----------
+let recognizer = null, recording = false;
+function toggleMic(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRecognition){ alert('Voice input is not supported in this browser. Try Chrome.'); return; }
+  const btn = document.getElementById('mic-btn');
+  if(recording){ recognizer.stop(); return; }
+  recognizer = new SpeechRecognition();
+  recognizer.lang = currentLang === 'Kannada' ? 'kn-IN' : 'en-IN';
+  recognizer.onresult = (e)=>{ document.getElementById('chat-input').value = e.results[0][0].transcript; };
+  recognizer.onstart = ()=>{ recording = true; btn.classList.add('recording'); };
+  recognizer.onend = ()=>{ recording = false; btn.classList.remove('recording'); };
+  recognizer.onerror = (e)=>{ recording = false; btn.classList.remove('recording'); alert('Voice input error: ' + e.error + ' — check mic permissions for this site in Chrome.'); };
+  recognizer.start();
+}
+
+// ---------- PDF EXPORT ----------
+function exportPdf(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(14); doc.text('KSP Sahayak - Conversation Export', 14, 16);
+  doc.setFontSize(9); doc.text(new Date().toISOString(), 14, 22);
+  let y = 32;
+  chatHistory.forEach(m=>{
+    const prefix = m.role==='user' ? 'Investigator: ' : 'AI: ';
+    const lines = doc.splitTextToSize(prefix + m.content, 180);
+    if(y + lines.length*5 > 280){ doc.addPage(); y = 16; }
+    doc.setFontSize(10);
+    doc.text(lines, 14, y);
+    y += lines.length*5 + 4;
+  });
+  doc.save('ksp-conversation.pdf');
+}
+
+// ---------- NETWORK MAP ----------
+const NETWORK_TIER_THRESHOLDS = [
+  {min: 8, tier: 'Critical'},
+  {min: 5, tier: 'High'},
+  {min: 3, tier: 'Moderate'},
+  {min: 0, tier: 'Low'},
+];
+function firCountTier(count){
+  return NETWORK_TIER_THRESHOLDS.find(t => count >= t.min).tier;
+}
+
+async function loadNetworkMap(){
+  const el = document.getElementById('network-map');
+  el.innerHTML = '<div style="padding:16px;font-size:12.5px;color:var(--muted);">Loading network map…</div>';
+  const res = await fetch('/api/network-map');
+  const data = await res.json();
+  el.innerHTML = '';
+
+  const accusedNodes = data.nodes.filter(n=>n.type==='accused');
+  const victimNodes = data.nodes.filter(n=>n.type==='victim');
+  document.getElementById('network-stat-strip').innerHTML = [
+    {n: accusedNodes.length, l: 'Accused in network'},
+    {n: victimNodes.length, l: 'Repeat victims'},
+    {n: data.edges.filter(e=>e.kind==='co_accused').length, l: 'Co-accused links'},
+    {n: new Set(data.nodes.map(n=>n.district)).size, l: 'Districts involved'},
+  ].map(s => `<div class="stat-pill"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+
+  networkMapInstance = L.map('network-map').setView([15.3, 76.0], 7);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    maxZoom: 18,
+    subdomains: 'abcd',
+  }).addTo(networkMapInstance);
+
+  const byId = {};
+  data.nodes.forEach(n=>{ byId[n.id] = n; });
+
+  data.edges.forEach(e=>{
+    const a = byId[e.source], b = byId[e.target];
+    if(a && b){
+      L.polyline([[a.lat, a.lon],[b.lat, b.lon]], {color:'#C9A227', weight:1, opacity:0.3}).addTo(networkMapInstance);
+    }
+  });
+
+  data.nodes.forEach(n=>{
+    const radius = 5 + Math.min(n.fir_count, 6) * 1.5;
+    let fillColor, tier;
+    if(n.type === 'victim'){
+      fillColor = '#C24F92';
+    } else {
+      tier = firCountTier(n.fir_count);
+      fillColor = TIER_COLORS[tier];
+    }
+    const popupHtml = n.type === 'victim'
+      ? `<strong>${escapeHtml(n.label||n.id)}</strong> <span style="color:#C24F92">(repeat victim)</span><br>`+
+        `<span style="color:#5B6B7A">${n.police_station}, ${n.district}</span><br>`+
+        `FIRs involved in: ${n.fir_count}`
+      : `<strong>${escapeHtml(n.id)}</strong> <span style="color:${fillColor}">(${tier} · ${n.fir_count} FIR${n.fir_count===1?'':'s'})</span><br>`+
+        `<span style="color:#5B6B7A">${n.police_station}, ${n.district}</span><br>`+
+        `Group: ${n.group}`;
+    L.circleMarker([n.lat, n.lon], {
+      radius: radius, color:'#F5F7FA', weight:1,
+      fillColor: fillColor, fillOpacity:0.9,
+    }).addTo(networkMapInstance)
+      .bindPopup(popupHtml);
+  });
+
+  const byDistrict = {};
+  data.nodes.forEach(n=>{
+    if(!byDistrict[n.district]) byDistrict[n.district] = {lat:0, lon:0, count:0};
+    byDistrict[n.district].lat += n.lat;
+    byDistrict[n.district].lon += n.lon;
+    byDistrict[n.district].count += 1;
+  });
+  Object.entries(byDistrict).forEach(([district, d])=>{
+    const lat = d.lat / d.count, lon = d.lon / d.count;
+    L.marker([lat, lon], {
+      icon: L.divIcon({
+        className: 'district-label',
+        html: `<div>${district} <span class="n">(${d.count})</span></div>`,
+        iconSize: [0,0],
+      }),
+    }).addTo(networkMapInstance);
+  });
+
+  document.getElementById('network-map-legend').innerHTML = `
+    <div class="grp"><span class="lbl">Accused, by FIR count</span>
+      <span class="swatch" style="background:${TIER_COLORS.Low}"></span> Low (1–2)
+      <span class="swatch" style="background:${TIER_COLORS.Moderate}"></span> Moderate (3–4)
+      <span class="swatch" style="background:${TIER_COLORS.High}"></span> High (5–7)
+      <span class="swatch" style="background:${TIER_COLORS.Critical}"></span> Critical (8+)
+    </div>
+    <div class="grp"><span class="swatch" style="background:#C24F92"></span> Repeat victim (2+ FIRs)</div>
+    <div class="grp"><span class="line-swatch"></span> Co-accused link</div>
+    <div class="grp" style="color:#5F7488;">Marker size = FIR count · click any marker for details</div>
+  `;
+}
+
+// ---------- HOTSPOTS ----------
+let hotspotsDataCache = null;
+let heatSortMode = 'alpha';
+let moPatternsCache = null;
+let activeCrimeBar = null;
+
+async function getMoPatterns(){
+  if(!moPatternsCache) moPatternsCache = await (await fetch('/api/mo-patterns')).json();
+  return moPatternsCache;
+}
+
+async function loadHotspots(){
+  const res = await fetch('/api/hotspots');
+  const data = await res.json();
+  hotspotsDataCache = data;
+
+  const totalCases = data.by_crime_type.reduce((a,r)=>a+r.count, 0);
+  const topType = data.by_crime_type[0];
+  document.getElementById('hotspots-stat-strip').innerHTML = [
+    {n: totalCases.toLocaleString(), l: 'Total FIRs on record'},
+    {n: data.warnings.length, l: 'Districts with early warnings'},
+    {n: topType ? topType.crime_type : '—', l: 'Most common crime type'},
+    {n: new Set(data.district_month.map(r=>r.district)).size, l: 'Districts tracked'},
+  ].map(s => `<div class="stat-pill"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+
+  const wl = document.getElementById('warnings-list');
+  wl.innerHTML = data.warnings.length ? '' : '<div style="font-size:12.5px;color:var(--muted)">No sharp month-over-month spikes detected.</div>';
+  data.warnings.forEach(w=>{
+    const d = document.createElement('div');
+    d.className='warn-card';
+    d.textContent = w.message;
+    d.title = 'Click for district drilldown';
+    d.onclick = () => showDistrictDrilldown(w.district);
+    wl.appendChild(d);
+  });
+
+  const cb = document.getElementById('crime-bars');
+  const max = Math.max(...data.by_crime_type.map(r=>r.count));
+  cb.innerHTML = '';
+  activeCrimeBar = null;
+  document.getElementById('crime-bar-detail').innerHTML = '';
+  data.by_crime_type.forEach(r=>{
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML = `<div class="label">${escapeHtml(r.crime_type)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(r.count/max*100).toFixed(0)}%"></div></div>
+      <div class="val">${r.count}</div>`;
+    row.onclick = () => showCrimeBarDetail(r.crime_type, r.count, totalCases, row);
+    cb.appendChild(row);
+  });
+
+  renderHeatTable();
+  loadMlPredictions();
+}
+
+async function showCrimeBarDetail(crimeType, count, totalCases, rowEl){
+  const detail = document.getElementById('crime-bar-detail');
+  document.querySelectorAll('#crime-bars .bar-row').forEach(r=>r.classList.remove('active'));
+  if(activeCrimeBar === crimeType){ activeCrimeBar = null; detail.innerHTML = ''; return; }
+  activeCrimeBar = crimeType;
+  rowEl.classList.add('active');
+  detail.innerHTML = '<div style="color:var(--muted);">Loading top districts…</div>';
+  const patterns = await getMoPatterns();
+  const districtCounts = {};
+  patterns.filter(p=>p.crime_type===crimeType).forEach(p=>{
+    p.top_districts.forEach((d,i)=>{ districtCounts[d] = (districtCounts[d]||0) + (3-i); });
+  });
+  const ranked = Object.entries(districtCounts).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([d])=>d);
+  const pct = ((count/totalCases)*100).toFixed(1);
+  detail.innerHTML = `<strong>${escapeHtml(crimeType)}</strong>: ${count} case(s), ${pct}% of all FIRs on record.` +
+    (ranked.length ? `<br>Most associated districts: ${ranked.map(d=>
+      `<span style="text-decoration:underline;text-decoration-style:dotted;cursor:pointer;color:var(--ink);" onclick="showDistrictDrilldown('${d.replace(/'/g,"\\'")}')">${escapeHtml(d)}</span>`
+    ).join(', ')}` : '');
+}
+
+function toggleHeatSort(){
+  heatSortMode = heatSortMode === 'alpha' ? 'total' : 'alpha';
+  document.getElementById('heat-sort-btn').textContent = heatSortMode === 'alpha' ? 'Sort: A–Z' : 'Sort: busiest first';
+  renderHeatTable();
+}
+
+function renderHeatTable(){
+  const data = hotspotsDataCache;
+  if(!data) return;
+  const months = [...new Set(data.district_month.map(r=>r.month))].sort();
+  const lookup = {};
+  const totals = {};
+  data.district_month.forEach(r=>{
+    lookup[r.district+'|'+r.month] = r.count;
+    totals[r.district] = (totals[r.district]||0) + r.count;
+  });
+  let districts = [...new Set(data.district_month.map(r=>r.district))];
+  districts = heatSortMode === 'alpha'
+    ? districts.sort()
+    : districts.sort((a,b)=>totals[b]-totals[a]);
+  const maxCount = Math.max(...data.district_month.map(r=>r.count));
+  let html = '<thead><tr><th>District</th>' + months.map(m=>`<th>${m}</th>`).join('') + '<th>Total</th></tr></thead><tbody>';
+  districts.forEach(d=>{
+    html += `<tr><td class="district" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;" onclick="showDistrictDrilldown('${d.replace(/'/g,"\\'")}')" title="Click for district drilldown">${d}</td>` + months.map(m=>{
+      const v = lookup[d+'|'+m] || 0;
+      if(v === 0) return `<td></td>`;
+      const intensity = v/maxCount;
+      let bg, color;
+      if(intensity < 0.2){ bg = '#1E344C'; color = '#E9F0F6'; }
+      else if(intensity < 0.4){ bg = '#2D4E70'; color = '#E9F0F6'; }
+      else if(intensity < 0.6){ bg = '#3A6288'; color = '#E9F0F6'; }
+      else if(intensity < 0.8){ bg = '#6E9FC9'; color = '#0A1622'; }
+      else { bg = '#C9A227'; color = '#0A1622'; }
+      return `<td style="background:${bg};color:${color};font-weight:600;">${v}</td>`;
+    }).join('') + `<td style="font-weight:700;color:var(--ink);">${totals[d]}</td></tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('heat-table').innerHTML = html;
+}
+
+async function loadMlPredictions(){
+  const res = await fetch('/api/predict-risk');
+  const data = await res.json();
+  const el = document.getElementById('ml-predictions');
+  if(!data.trained){
+    el.innerHTML = `<div style="font-size:12.5px;color:var(--muted)">${data.message}</div>`;
+    return;
+  }
+  const levelColor = {High:'var(--warn)', Elevated:'var(--gold)', Normal:'var(--good)'};
+  el.innerHTML = data.predictions.map(p=>`
+    <div class="ml-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);font-size:12.5px;" onclick="showDistrictDrilldown('${p.district.replace(/'/g,"\\'")}')" title="Click for district drilldown">
+      <div><strong>${escapeHtml(p.district)}</strong> — ${escapeHtml(p.crime_type)}</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span style="color:var(--muted)">last 2mo: ${p.recent_counts.lag2}→${p.recent_counts.lag1}</span>
+        <span style="font-weight:700;color:${levelColor[p.risk_level]}">${p.risk_level} (${(p.risk_probability*100).toFixed(0)}%)</span>
+      </div>
+    </div>`).join('') || '<div style="font-size:12.5px;color:var(--muted)">No sufficiently active series to score yet.</div>';
+}
+
+// ---------- REPEAT OFFENDERS ----------
+const STATUS_COLORS = {
+  'Under Investigation': '#E2603A',
+  'Chargesheeted': '#C9A227',
+  'Convicted': '#4FAE82',
+  'Acquitted': '#8FA3B8',
+  'Closed - Untraced': '#C24F92',
+};
+const TIER_COLORS = {Critical:'#E5484D', High:'#E2903A', Moderate:'#D9B23C', Low:'#4FAE82'};
+
+let offendersCache = [];
+let offenderTierFilter = 'all';
+
+function setTierFilter(tier){
+  offenderTierFilter = tier;
+  document.querySelectorAll('.tier-chip').forEach(c=>c.classList.toggle('active', c.dataset.tier===tier));
+  renderOffendersGrid();
+}
+
+async function loadOffenders(){
+  const res = await fetch('/api/repeat-offenders');
+  offendersCache = await res.json();
+
+  const critical = offendersCache.filter(r=>r.risk_tier==='Critical').length;
+  const avgFir = offendersCache.length ? (offendersCache.reduce((s,r)=>s+r.fir_count,0)/offendersCache.length).toFixed(1) : '0';
+  document.getElementById('offenders-stat-strip').innerHTML = [
+    {n: offendersCache.length, l:'Repeat offenders (2+ FIRs)'},
+    {n: critical, l:'Critical risk tier'},
+    {n: avgFir, l:'Avg. FIRs per offender'},
+  ].map(s=>`<div class="stat-pill"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+
+  const legend = document.getElementById('offenders-legend');
+  legend.innerHTML = Object.entries(STATUS_COLORS).map(([status,color])=>
+    `<span><span class="dot" style="background:${color}"></span>${escapeHtml(status)}</span>`
+  ).join('');
+
+  renderOffendersGrid();
+}
+
+function renderOffendersGrid(){
+  const sortBy = document.getElementById('offenders-sort').value;
+  const query = document.getElementById('offenders-search').value.trim().toLowerCase();
+
+  let rows = offendersCache.filter(r=>{
+    if(offenderTierFilter !== 'all' && r.risk_tier !== offenderTierFilter) return false;
+    if(query && !r.accused_name.toLowerCase().includes(query)) return false;
+    return true;
+  });
+  rows.sort((a,b)=>{
+    if(sortBy==='fir') return b.fir_count - a.fir_count;
+    if(sortBy==='name') return a.accused_name.localeCompare(b.accused_name);
+    return b.risk_score - a.risk_score;
+  });
+
+  document.getElementById('offenders-count').textContent =
+    `Showing ${rows.length} of ${offendersCache.length} repeat offenders`;
+
+  const grid = document.getElementById('offenders-grid');
+  if(!rows.length){ grid.innerHTML = '<div class="ticker-empty">No repeat offenders match this filter.</div>'; return; }
+
+  grid.innerHTML = rows.map(r=>{
+    const tierColor = TIER_COLORS[r.risk_tier] || 'var(--muted)';
+    const riskPct = (r.risk_score*100).toFixed(0);
+    const statusEntries = Object.entries(r.status_counts||{});
+    const statusTotal = statusEntries.reduce((s,[,v])=>s+v, 0) || 1;
+    const volBar = statusEntries.map(([status,count])=>
+      `<span style="width:${(count/statusTotal*100).toFixed(1)}%;background:${STATUS_COLORS[status]||'#8FA3B8'}" title="${escapeHtml(status)}: ${count}"></span>`
+    ).join('');
+    const tags = [
+      ...r.districts.slice(0,2).map(d=>`<span class="tag district">${escapeHtml(d)}</span>`),
+      ...(r.districts.length>2 ? [`<span class="tag">+${r.districts.length-2} more</span>`] : []),
+      ...r.crime_types.slice(0,2).map(c=>`<span class="tag">${escapeHtml(c)}</span>`),
+    ].join('');
+    return `<div class="ticker-card" onclick="askCaseSummaryFor('${r.accused_name.replace(/'/g,"\\'")}')" title="Ask the chatbot for this person's case summary">
+      <div class="ticker-top">
+        <div class="ticker-name">${escapeHtml(r.accused_name)}<span class="fir">${r.fir_count} FIR${r.fir_count===1?'':'s'} on record</span></div>
+        <div>
+          <div class="ticker-score" style="color:${tierColor}">${riskPct}%</div>
+          <div class="ticker-tier" style="color:${tierColor}">${escapeHtml(r.risk_tier)}</div>
+        </div>
+      </div>
+      <div class="ticker-mo">MO signature <span class="mo-tag">${escapeHtml(r.mo_signature.signature_sections||'—')}</span> · ${r.mo_signature.consistency_pct}% consistent</div>
+      <div class="ticker-vol-track">${volBar}</div>
+      <div class="ticker-tags">${tags}</div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- PATTERNS & ALERTS ----------
+let seasonalChart = null;
+let alertsCache = [], seasonalCache = null, moCache = [];
+
+async function loadPatterns(){
+  const [alertsRes, seasonalRes, moRes] = await Promise.all([
+    fetch('/api/organized-crime-alerts'), fetch('/api/seasonal-trends'), fetch('/api/mo-patterns'),
+  ]);
+  alertsCache = await alertsRes.json();
+  seasonalCache = await seasonalRes.json();
+  moCache = await moRes.json();
+  moPatternsCache = moCache;
+
+  const districtsFlagged = new Set(alertsCache.flatMap(a=>a.districts));
+  document.getElementById('patterns-stat-strip').innerHTML = [
+    {n: alertsCache.length, l: 'Active organized-crime alerts'},
+    {n: districtsFlagged.size, l: 'Districts flagged'},
+    {n: (seasonalCache.seasonal_patterns||[]).length, l: 'Crime types with seasonal swing'},
+    {n: moCache.length, l: 'Recurring MO patterns'},
+  ].map(s => `<div class="stat-pill"><div class="n">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+
+  renderCrimeAlerts(alertsCache);
+  renderSeasonalTrends(seasonalCache);
+  renderMoPatterns();
+}
+
+function askCaseSummaryFor(name){
+  showView('chat');
+  document.getElementById('chat-input').value = `Give me a case summary and investigative leads for ${name}`;
+  sendMessage();
+}
+function clickableDistrict(d){
+  return `<span style="text-decoration:underline;text-decoration-style:dotted;cursor:pointer;" onclick="showDistrictDrilldown('${d.replace(/'/g,"\\'")}')">${escapeHtml(d)}</span>`;
+}
+function clickableMember(name){
+  return `<span style="text-decoration:underline;text-decoration-style:dotted;cursor:pointer;color:var(--ink);" onclick="askCaseSummaryFor('${name.replace(/'/g,"\\'")}')" title="Ask the chatbot for this person's case summary">${escapeHtml(name)}</span>`;
+}
+
+function renderCrimeAlerts(alerts){
+  const el = document.getElementById('crime-alerts-list');
+  if(!alerts.length){
+    el.innerHTML = '<div style="font-size:12.5px;color:var(--muted)">No group is currently showing a sharp activity spike vs. its own baseline.</div>';
+    return;
+  }
+  el.innerHTML = alerts.map(a=>{
+    const sev = a.activity_multiple >= 3 ? {label:'CRITICAL', color:'var(--critical)'}
+              : a.activity_multiple >= 2 ? {label:'HIGH', color:'var(--warn)'}
+              : {label:'ELEVATED', color:'var(--gold)'};
+    return `<div class="card alert-card" style="margin-bottom:10px;border-left:3px solid ${sev.color};">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">
+        <strong style="font-size:14px;">${escapeHtml(a.group_id)}</strong>
+        <span style="font-size:11.5px;font-weight:700;color:${sev.color};white-space:nowrap;">${sev.label} &middot; ${a.activity_multiple}x baseline</span>
+      </div>
+      <div class="meta">
+        District: ${a.districts.map(clickableDistrict).join(', ')} &middot; Crime types: ${escapeHtml(a.crime_types.join(', '))}<br>
+        Last 3 months: <b style="color:var(--ink)">${a.recent_3mo_count}</b> case(s) &middot; prior monthly average: ${a.prior_monthly_avg}<br>
+        Members: ${a.members.map(clickableMember).join(', ')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const SEASONAL_PALETTE = ['#C9A227','#C24F92','#4FAE82','#E2603A','#5D8FE0','#E0B84F','#9B7FE0','#4FC4C9','#E07FA8','#7FBF6B','#D97757','#8FA3B8'];
+
+function renderSeasonalTrends(data){
+  const chipsEl = document.getElementById('seasonal-chips');
+  const patterns = data.seasonal_patterns || [];
+  const MONTH_NAMES = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // order here drives both the card grid and the chart palette, so the
+  // swatch on each card always matches its line color 1:1.
+  const byMonth = data.by_crime_and_month || [];
+  const flaggedTypes = patterns.map(p=>p.crime_type);
+  const typesToPlot = flaggedTypes.length ? flaggedTypes : [...new Set(byMonth.map(r=>r.crime_type))].slice(0,5);
+  const colorFor = ct => SEASONAL_PALETTE[typesToPlot.indexOf(ct) % SEASONAL_PALETTE.length];
+
+  if(!patterns.length){
+    chipsEl.innerHTML = '<div style="font-size:13px;color:var(--muted)">No crime type shows a strong seasonal peak-to-trough swing in this dataset.</div>';
+  } else {
+    chipsEl.innerHTML = patterns.map(p=>{
+      const color = colorFor(p.crime_type);
+      const strong = p.ratio >= 3;
+      return `<div class="season-card" data-crime="${escapeHtml(p.crime_type)}" onclick="toggleSeasonalFocus('${p.crime_type.replace(/'/g,"\\'")}')">
+        <span class="swatch" style="background:${color};"></span>
+        <div class="body">
+          <div class="crime-name">${escapeHtml(p.crime_type)}</div>
+          <div class="stat-line">Peaks <b>${MONTH_NAMES[p.peak_month]}</b> (${p.peak_count}) &middot; lowest <b>${MONTH_NAMES[p.trough_month]}</b> (${p.trough_count})</div>
+          <span class="ratio-badge" style="background:${strong ? 'rgba(226,96,58,.15)' : 'rgba(201,162,39,.12)'};color:${strong ? 'var(--warn)' : 'var(--gold)'};">${p.ratio}&times; swing</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const datasets = typesToPlot.map((ct)=>{
+    const monthly = Array.from({length:12}, (_, m)=>{
+      const row = byMonth.find(r=>r.crime_type===ct && r.cal_month===m+1);
+      return row ? row.count : 0;
+    });
+    return {label: ct, data: monthly, borderColor: colorFor(ct), backgroundColor:'transparent', tension:0.3, borderWidth:2.5, pointRadius:2, pointHoverRadius:5};
+  });
+
+  if(seasonalChart){ seasonalChart.destroy(); }
+  if(typeof Chart === 'undefined') return;
+  seasonalChart = new Chart(document.getElementById('seasonal-chart'), {
+    type:'line',
+    data:{labels: MONTH_NAMES.slice(1), datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      onClick:(evt, elements, chart)=>{
+        const points = chart.getElementsAtEventForMode(evt, 'nearest', {intersect:true}, true);
+        if(points.length) toggleSeasonalFocus(chart.data.datasets[points[0].datasetIndex].label);
+      },
+      plugins:{
+        legend:{
+          display:true, position:'top', align:'start',
+          labels:{
+            color:'#CBD9E6', boxWidth:10, boxHeight:10, usePointStyle:true, padding:14,
+            font:{family:"'Public Sans',sans-serif", size:12},
+          },
+          onClick:(evt, item)=>toggleSeasonalFocus(item.text),
+        },
+        tooltip:{titleFont:{family:"'Public Sans',sans-serif"}, bodyFont:{family:"'IBM Plex Mono',monospace", size:11.5}},
+      },
+      scales:{
+        x:{ticks:{color:'var(--muted)', font:{size:11.5}}, grid:{color:'var(--line)'}},
+        y:{ticks:{color:'var(--muted)', font:{family:"'IBM Plex Mono',monospace", size:11}}, grid:{color:'var(--line)'}, beginAtZero:true},
+      },
+    },
+  });
+}
+
+let seasonalFocus = null;
+function toggleSeasonalFocus(crimeType){
+  if(!seasonalChart) return;
+  seasonalFocus = seasonalFocus === crimeType ? null : crimeType;
+  seasonalChart.data.datasets.forEach((ds, i)=>{
+    const visible = !seasonalFocus || ds.label === seasonalFocus;
+    seasonalChart.setDatasetVisibility(i, visible);
+  });
+  seasonalChart.update();
+  document.querySelectorAll('.season-card').forEach(card=>{
+    card.classList.toggle('focused', !!seasonalFocus && card.dataset.crime === seasonalFocus);
+  });
+}
+
+function renderMoPatterns(){
+  const el = document.getElementById('mo-patterns-list');
+  const filterEl = document.getElementById('mo-filter');
+  const q = (filterEl ? filterEl.value : '').trim().toLowerCase();
+  const patterns = moCache.filter(p =>
+    !q || p.crime_type.toLowerCase().includes(q) || String(p.ipc_sections).toLowerCase().includes(q)
+  );
+  if(!moCache.length){
+    el.innerHTML = '<div style="font-size:13px;color:var(--muted)">No recurring IPC-section pattern found.</div>';
+    return;
+  }
+  if(!patterns.length){
+    el.innerHTML = '<div style="font-size:13px;color:var(--muted)">No pattern matches that filter.</div>';
+    return;
+  }
+  el.innerHTML = patterns.slice(0,12).map(p=>
+    `<div class="mo-row">
+      <div class="mo-head"><b>${escapeHtml(p.crime_type)}</b> &middot; IPC ${escapeHtml(p.ipc_sections)} &middot; ${p.count} case(s)</div>
+      <div class="mo-districts">Top districts: ${p.top_districts.map(clickableDistrict).join(', ')}</div>
+    </div>`
+  ).join('');
+}
+
+// ---------- SOCIO-ECONOMIC ----------
+let socioAreaChart = null, socioAgeChart = null, socioAreaPie = null, socioAgePie = null;
+const SOCIO_PALETTE = ['#C9A227', '#C24F92', '#4FAE82', '#E2603A', '#5D8FE0', '#8FA3B8'];
+
+async function loadSocio(){
+  if(typeof Chart === 'undefined'){
+    document.getElementById('socio-area-chart').closest('.chart-wrap').innerHTML =
+      '<div style="font-size:12.5px;color:var(--warn)">Chart library failed to load - check your internet connection and refresh.</div>';
+    document.getElementById('socio-age-chart').closest('.chart-wrap').innerHTML =
+      '<div style="font-size:12.5px;color:var(--warn)">Chart library failed to load - check your internet connection and refresh.</div>';
+    return;
+  }
+  const res = await fetch('/api/socioeconomic');
+  const data = await res.json();
+  try{
+    socioAreaChart = renderSocioChart('socio-area-chart', socioAreaChart, data.by_crime_and_area, 'area_type');
+    socioAgeChart = renderSocioChart('socio-age-chart', socioAgeChart, data.by_crime_and_age_group, 'victim_age_group');
+    socioAreaPie = renderSocioPie('socio-area-pie', socioAreaPie, data.area_totals, 'area_type');
+    const ageTotals = aggregateByGroup(data.by_crime_and_age_group, 'victim_age_group');
+    socioAgePie = renderSocioPie('socio-age-pie', socioAgePie, ageTotals, 'victim_age_group');
+    renderSocioInsights(data, ageTotals);
+  }catch(e){
+    console.error('Socio-economic chart render failed:', e);
+    document.getElementById('socio-area-chart').closest('.chart-wrap').innerHTML =
+      `<div style="font-size:12.5px;color:var(--warn)">Chart failed to render: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function aggregateByGroup(rows, groupField){
+  const totals = {};
+  rows.forEach(r=>{ totals[r[groupField]] = (totals[r[groupField]]||0) + r.count; });
+  return Object.entries(totals).map(([k,count])=>({[groupField]: k, count}));
+}
+
+function renderSocioPie(canvasId, existingChart, totals, groupField){
+  if(existingChart){ existingChart.destroy(); }
+  const sorted = [...totals].sort((a,b)=>b.count-a.count);
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  return new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: sorted.map(r=>String(r[groupField])),
+      datasets: [{
+        data: sorted.map(r=>r.count),
+        backgroundColor: sorted.map((_,i)=>SOCIO_PALETTE[i % SOCIO_PALETTE.length]),
+        borderColor: '#122438',
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'bottom', labels:{color:'#E9F0F6', boxWidth:12, font:{size:11}} },
+        tooltip: {
+          backgroundColor:'#122438', titleColor:'#E9F0F6', bodyColor:'#E9F0F6', borderColor:'rgba(255,255,255,.15)', borderWidth:1,
+          callbacks: { label: (ctx)=>{
+            const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+            const pct = (ctx.parsed/total*100).toFixed(1);
+            return `${ctx.label}: ${ctx.parsed} (${pct}%)`;
+          }},
+        },
+      },
+    },
+  });
+}
+
+function renderSocioInsights(data, ageTotals){
+  const el = document.getElementById('socio-insights');
+  const byArea = {};
+  data.by_crime_and_area.forEach(r=>{
+    byArea[r.crime_type] = byArea[r.crime_type] || {Urban:0, Rural:0};
+    byArea[r.crime_type][r.area_type] = (byArea[r.crime_type][r.area_type]||0) + r.count;
+  });
+  let mostUrban = null, mostRural = null;
+  Object.entries(byArea).forEach(([ct, {Urban=0, Rural=0}])=>{
+    const total = Urban + Rural;
+    if(total < 20) return;
+    const urbanPct = Urban/total*100;
+    if(!mostUrban || urbanPct > mostUrban.pct) mostUrban = {ct, pct: urbanPct};
+    if(!mostRural || (100-urbanPct) > mostRural.pct) mostRural = {ct, pct: 100-urbanPct};
+  });
+  const areaTotal = data.area_totals.reduce((a,r)=>a+r.count,0);
+  const topArea = [...data.area_totals].sort((a,b)=>b.count-a.count)[0];
+  const topAge = [...ageTotals].sort((a,b)=>b.count-a.count)[0];
+
+  el.innerHTML = [
+    {n: topArea ? `${(topArea.count/areaTotal*100).toFixed(0)}% ${topArea.area_type}` : '—', l: 'Overall area split leader'},
+    {n: topAge ? `${topAge.victim_age_group}` : '—', l: 'Most-affected victim age group'},
+    {n: mostUrban ? `${escapeHtml(mostUrban.ct)} (${mostUrban.pct.toFixed(0)}%)` : '—', l: 'Most urban-skewed crime type'},
+    {n: mostRural ? `${escapeHtml(mostRural.ct)} (${mostRural.pct.toFixed(0)}%)` : '—', l: 'Most rural-skewed crime type'},
+  ].map(s => `<div class="stat-pill"><div class="n" style="font-size:15px;">${s.n}</div><div class="l">${s.l}</div></div>`).join('');
+}
+
+function renderSocioChart(canvasId, existingChart, rows, groupField){
+  if(existingChart){ existingChart.destroy(); }
+  const groups = [...new Set(rows.map(r=>r[groupField]))].sort();
+  const crimeTypes = [...new Set(rows.map(r=>r.crime_type))].sort();
+  const lookup = {};
+  rows.forEach(r=>{ lookup[r.crime_type+'|'+r[groupField]] = r.count; });
+
+  const datasets = groups.map((g,i)=>({
+    label: String(g),
+    data: crimeTypes.map(ct => lookup[ct+'|'+g] || 0),
+    backgroundColor: SOCIO_PALETTE[i % SOCIO_PALETTE.length],
+    borderRadius: 3,
+    maxBarThickness: 14,
+  }));
+
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels: crimeTypes, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      scales: {
+        x: { beginAtZero:true, ticks:{color:'#8FA3B8'}, grid:{color:'rgba(255,255,255,.06)'} },
+        y: { ticks:{color:'#E9F0F6', font:{size:10.5}}, grid:{display:false} },
+      },
+      plugins: {
+        legend: { labels:{color:'#E9F0F6', boxWidth:12, font:{size:11}} },
+        tooltip: { backgroundColor:'#122438', titleColor:'#E9F0F6', bodyColor:'#E9F0F6', borderColor:'rgba(255,255,255,.15)', borderWidth:1 },
+      },
+    },
+  });
+}
+
+// ---------- DISTRICT DRILLDOWN ----------
+async function showDistrictDrilldown(districtName){
+  const modal = document.getElementById('district-modal');
+  const title = document.getElementById('district-modal-title');
+  const body = document.getElementById('district-modal-body');
+  title.textContent = districtName;
+  body.innerHTML = '<div style="font-size:12.5px;color:var(--muted)">Loading…</div>';
+  modal.classList.remove('hidden');
+  try{
+    const res = await fetch('/api/district/' + encodeURIComponent(districtName));
+    const data = await res.json();
+    if(data.error){
+      body.innerHTML = `<div style="font-size:12.5px;color:var(--warn)">${escapeHtml(data.error)}</div>`;
+      return;
+    }
+    const crimeRows = data.by_crime_type.map(r=>
+      `<div class="drill-row"><span>${escapeHtml(r.crime_type)}</span><strong>${r.count}</strong></div>`
+    ).join('');
+    const offenderRows = data.top_offenders.map(r=>
+      `<div class="drill-row"><span>${escapeHtml(r.accused_name)}</span><strong>${r.fir_count}</strong></div>`
+    ).join('') || '<div style="font-size:12px;color:var(--muted)">None on record.</div>';
+    body.innerHTML = `
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Total cases: <strong style="color:var(--ink)">${data.total_cases}</strong></div>
+      <div class="drill-section-label">By crime type</div>
+      ${crimeRows}
+      <div class="drill-section-label">Top offenders</div>
+      ${offenderRows}
+    `;
+  }catch(e){
+    body.innerHTML = '<div style="font-size:12.5px;color:var(--warn)">Could not load district details.</div>';
+  }
+}
+function closeDistrictModal(){ document.getElementById('district-modal').classList.add('hidden'); }
+
+// ---------- AUDIT ----------
+async function loadAudit(){
+  const res = await fetch('/api/audit');
+  const rows = await res.json();
+  const tbody = document.querySelector('#audit-table tbody');
+  tbody.innerHTML = rows.map(r=>`<tr>
+      <td>${r.ts}</td><td>${r.user}</td><td>${escapeHtml(r.question)}</td>
+      <td><code style="font-size:10.5px;">${escapeHtml(JSON.stringify(r.tool_calls))}</code></td>
+    </tr>`).join('') || '<tr><td colspan="4">No queries logged yet.</td></tr>';
+}
+</script>
+</body>
+</html>

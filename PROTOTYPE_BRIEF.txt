@@ -1,0 +1,9 @@
+KSP Sahayak: conversational AI + analytics for SCRB investigators to query Karnataka's 1100+ station crime records in natural language (English/Kannada), replacing manual searches and static dashboards.
+
+Features: context-aware NL chatbot with voice input and PDF export; network graph linking accused, co-accused groups, and repeat victims; MO-based offender risk scoring; hotspot and seasonal trend detection; organized-crime activity alerts; case summaries with similar-case leads; audit trail for every AI answer.
+
+Stack: Flask, Zoho Catalyst QuickML (GLM-4.7-Flash), scikit-learn for risk prediction, Leaflet/D3/Chart.js for visuals. Deployed on Catalyst AppSail.
+
+Data: synthetic ~5,100-record dataset modeling KSP's structure (disclosed). Financial-transaction link analysis is out of scope - no transaction data available.
+
+Impact: cuts investigator search time to seconds, surfaces patterns invisible in siloed Excel systems, gives SCRB explainable, audit-ready analytics for proactive deployment.
