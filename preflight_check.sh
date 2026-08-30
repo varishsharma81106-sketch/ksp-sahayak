@@ -26,7 +26,7 @@ echo
 echo "== 3. App actually starts and serves the real page =="
 cd backend
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
-(nohup python3 app.py > /tmp/preflight_app.log 2>&1 &)
+(nohup python app.py > /tmp/preflight_app.log 2>&1 &)
 sleep 4
 ROOT_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:9000/)
 if [ "$ROOT_CODE" = "200" ]; then
@@ -50,7 +50,7 @@ for ep in api/network api/network-map api/hotspots api/predict-risk \
   fi
 done
 
-pkill -f "python3 app.py" 2>/dev/null
+pkill -f "python app.py" 2>/dev/null
 
 echo
 if [ "$FAIL" = "0" ]; then
